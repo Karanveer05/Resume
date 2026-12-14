@@ -1,0 +1,15 @@
+.git
+.github
+.venv
+.tools
+.pytest_cache
+__pycache__
+*.pyc
+instance
+tests
+docs
+*.pdf
+*.md
+.env
+docker-compose.yml
+render.yaml

@@ -1,0 +1,97 @@
+{% extends "resumes/_base.html" %}
+{% from "resumes/_parts.html" import dates, bullets %}
+{% block style %}
+/* Fixed elements repeat on every PDF page, so the sidebar colour continues on page 2, 3... */
+.sidebar-bg { position: fixed; top: -14mm; bottom: -14mm; left: 0; width: 70mm; background: #1f3556; z-index: -1; }
+body { font-family: "Helvetica Neue", Helvetica, Arial, "Liberation Sans", "DejaVu Sans", sans-serif; }
+/* table layout (not flex) so the right column keeps its place on page 2 */
+.layout { display: table; table-layout: fixed; width: 100%; }
+aside, main { display: table-cell; vertical-align: top; }
+aside { width: 70mm; box-sizing: border-box; overflow-wrap: anywhere; color: #e9eef6; padding: 14mm 7mm 8mm 9mm; }
+main { padding: 15mm 13mm 8mm 10mm; }
+.photo { width: 34mm; height: 34mm; border-radius: 50%; object-fit: cover; border: 1.2mm solid rgba(255,255,255,.18); display: block; margin: 0 auto 7mm; }
+.initials { width: 30mm; height: 30mm; border-radius: 50%; background: #3e5c87; color: #fff; font-size: 22pt; font-weight: bold; text-align: center; line-height: 30mm; margin: 0 auto 7mm; }
+aside h2 { font-size: 9pt; letter-spacing: 1.6pt; text-transform: uppercase; color: #fff; border-bottom: .5pt solid rgba(255,255,255,.35); padding-bottom: 1.4mm; margin: 6mm 0 2.5mm; }
+aside li { font-size: 8.8pt; margin-bottom: 1.6mm; word-wrap: break-word; overflow-wrap: anywhere; }
+aside .label { display: block; font-size: 7.4pt; color: #9fb3d1; text-transform: uppercase; letter-spacing: .8pt; }
+.tags span { display: inline-block; font-size: 8.4pt; background: rgba(255,255,255,.12); padding: .8mm 2.2mm; margin: 0 1.2mm 1.6mm 0; border-radius: 1mm; }
+h1 { font-size: 25pt; line-height: 1.1; color: #1f3556; font-weight: bold; }
+.title { color: #3b78e7; font-size: 11.5pt; margin-top: 1.5mm; letter-spacing: .3pt; }
+main h2 { font-size: 10.5pt; text-transform: uppercase; letter-spacing: 1.6pt; color: #1f3556; margin: 7mm 0 3mm; display: flex; align-items: center; gap: 3mm; }
+main h2::after { content: ""; flex: 1; height: .6pt; background: #cfd8e6; }
+.summary { margin-top: 5mm; color: #444; font-size: 9.6pt; }
+.entry { margin-bottom: 3.6mm; }
+.row { display: flex; justify-content: space-between; gap: 3mm; align-items: baseline; }
+.row strong { font-size: 10.3pt; color: #1b1b1b; }
+.when { font-size: 8.5pt; color: #3b78e7; white-space: nowrap; font-weight: bold; }
+.sub { color: #666; font-size: 9pt; margin-top: .4mm; }
+.desc, .bullets { font-size: 9.2pt; color: #333; }
+{% endblock %}
+
+{% block body %}
+<div class="sidebar-bg"></div>
+<div class="layout">
+  <aside>
+    {% if p.photo %}<img class="photo" src="{{ p.photo }}" alt="">
+    {% else %}<div class="initials">{{ ((p.full_name or "Your Name").split()|map("first")|join(""))[:2]|upper }}</div>{% endif %}
+
+    {% if p.email or p.phone or p.location or p.linkedin or p.website %}
+    <h2>Contact</h2>
+    <ul>
+      {% if p.phone %}<li><span class="label">Phone</span>{{ p.phone }}</li>{% endif %}
+      {% if p.email %}<li><span class="label">Email</span>{{ p.email }}</li>{% endif %}
+      {% if p.location %}<li><span class="label">Address</span>{{ p.location }}</li>{% endif %}
+      {% if p.linkedin %}<li><span class="label">LinkedIn</span>{{ p.linkedin }}</li>{% endif %}
+      {% if p.website %}<li><span class="label">Website</span>{{ p.website }}</li>{% endif %}
+    </ul>
+    {% endif %}
+
+    {% if r.skills %}<h2>Skills</h2>
+      <div class="tags">{% for s in r.skills %}<span>{{ s }}</span>{% endfor %}</div>
+    {% endif %}
+
+    {% if r.languages %}<h2>Languages</h2><ul>{% for l in r.languages %}<li>{{ l }}</li>{% endfor %}</ul>{% endif %}
+
+    {% if r.certificates %}<h2>Certificates</h2>
+      <ul>{% for c in r.certificates %}<li><strong>{{ c.name }}</strong>{% if c.issuer or c.year %}<span class="label">{{ c.issuer }}{% if c.issuer and c.year %} &middot; {% endif %}{{ c.year }}</span>{% endif %}</li>{% endfor %}</ul>
+    {% endif %}
+  </aside>
+
+  <main>
+    <h1>{{ p.full_name or "Your Name" }}</h1>
+    {% if p.job_title %}<div class="title">{{ p.job_title }}</div>{% endif %}
+    {% if r.summary %}<p class="summary">{{ r.summary }}</p>{% endif %}
+
+    {% if r.experience %}<h2>Experience</h2>
+      {% for e in r.experience %}
+      <div class="entry">
+        <div class="row"><strong>{{ e.role }}</strong><span class="when">{{ dates(e) }}</span></div>
+        <div class="sub">{{ e.company }}{% if e.company and e.location %} &middot; {% endif %}{{ e.location }}</div>
+        {{ bullets(e.details) }}
+      </div>
+      {% endfor %}
+    {% endif %}
+
+    {% if r.education %}<h2>Education</h2>
+      {% for e in r.education %}
+      <div class="entry">
+        <div class="row"><strong>{{ e.degree }}</strong><span class="when">{{ dates(e) }}</span></div>
+        <div class="sub">{{ e.school }}{% if e.school and e.location %} &middot; {% endif %}{{ e.location }}{% if e.details %} &middot; {{ e.details }}{% endif %}</div>
+      </div>
+      {% endfor %}
+    {% endif %}
+
+    {% if r.projects %}<h2>Projects</h2>
+      {% for e in r.projects %}
+      <div class="entry">
+        <div class="row"><strong>{{ e.name }}</strong><span class="when">{{ e.link }}</span></div>
+        {% if e.tech %}<div class="sub">{{ e.tech }}</div>{% endif %}
+        {{ bullets(e.details) }}
+      </div>
+      {% endfor %}
+    {% endif %}
+
+    {% if r.achievements %}<h2>Achievements</h2>{{ bullets(r.achievements) }}{% endif %}
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Sign up &middot; Resume Builder{% endblock %}
+{% block body_class %}app-page{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="auth card">
+    <h1>Create your account</h1>
+    <p class="sub">Save your resumes and edit them any time. Resumes you already built are kept.</p>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field"><label for="name">Name</label>
+        <input id="name" type="text" name="name" value="{{ form.name }}" required autocomplete="name" autofocus maxlength="120"></div>
+      <div class="field"><label for="email">Email</label>
+        <input id="email" type="email" name="email" value="{{ form.email }}" required autocomplete="email"></div>
+      <div class="field"><label for="password">Password</label>
+        <input id="password" type="password" name="password" required minlength="8" autocomplete="new-password">
+        <small>At least 8 characters.</small></div>
+      <div class="field"><label for="confirm">Confirm password</label>
+        <input id="confirm" type="password" name="confirm" required autocomplete="new-password"></div>
+      <button class="btn btn-primary" type="submit">Create account</button>
+    </form>
+    <p class="switch">Already have an account? <a href="{{ url_for('auth.login', next=request.args.get('next')) }}">Log in</a></p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import sheet, start_button %}
+{% block title %}My resumes &middot; Resume Builder{% endblock %}
+{% block body_class %}app-page{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="dash-head">
+    <div>
+      <h1>My resumes</h1>
+      <p class="muted" style="margin:4px 0 0">Hi {{ current_user.name }}, you have {{ resumes|length }} saved resume{{ '' if resumes|length == 1 else 's' }}.</p>
+    </div>
+    {{ start_button("+ New resume") }}
+  </div>
+
+  {% if resumes %}
+    <div class="resume-grid">
+      {% for r in resumes %}
+        <article class="resume-card">
+          <a href="{{ url_for('builder.step', rid=r.public_id, step='personal') }}" aria-label="Edit {{ r.title }}">
+            {{ sheet(url_for('builder.view', rid=r.public_id), r.title) }}
+          </a>
+          <div>
+            <h3>{{ r.title }}</h3>
+            <div class="meta">{{ (templates|selectattr('id', 'equalto', r.template)|first).name }} template &middot; updated {{ r.updated_at.strftime('%d %b %Y') }}</div>
+          </div>
+          <div class="actions">
+            <a class="btn btn-small btn-ghost" href="{{ url_for('builder.step', rid=r.public_id, step='personal') }}">Edit</a>
+            <a class="btn btn-small btn-primary" href="{{ url_for('builder.pdf', rid=r.public_id) }}">PDF</a>
+            <form method="post" action="{{ url_for('builder.delete', rid=r.public_id) }}" class="inline" onsubmit="return confirm('Delete this resume?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-small btn-danger" type="submit">Delete</button>
+            </form>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      <h2>No resumes yet</h2>
+      <p>Answer a few questions and get a professional resume in minutes.</p>
+      {{ start_button("Build your first resume") }}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

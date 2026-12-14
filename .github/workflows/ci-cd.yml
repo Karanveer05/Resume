@@ -1,0 +1,127 @@
+name: CI/CD
+
+# Every push / pull request runs the tests and builds the Docker image.
+# Pushes to main also publish the image to Docker Hub and deploy it to Render.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  IMAGE_NAME: resume-builder
+
+jobs:
+  test:
+    name: 1. Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install PDF libraries (WeasyPrint needs Pango)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-liberation
+
+      - name: Install Python packages
+        run: pip install -r requirements-dev.txt
+
+      - name: Run tests
+        run: pytest -v
+
+  build:
+    name: 2. Build, smoke test & push image
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Short commit id
+        run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - name: Build Docker image
+        run: docker build --build-arg APP_VERSION=$SHORT_SHA -t $IMAGE_NAME:ci .
+
+      - name: Start app + PostgreSQL with Docker Compose
+        env:
+          APP_IMAGE: resume-builder:ci
+        run: docker compose up -d --wait --wait-timeout 120
+
+      - name: Smoke test the running container
+        run: |
+          set -e
+          curl -fsS http://localhost:8000/healthz | tee health.json
+          grep -q "\"version\":\"$SHORT_SHA\"" health.json
+          curl -fsS http://localhost:8000/ | grep -q "Stand out with a professionally designed resume"
+          for t in classic modern minimal professional creative; do
+            curl -fsS -o "$t.pdf" "http://localhost:8000/templates/$t/sample.pdf"
+            head -c 4 "$t.pdf" | grep -q "%PDF"
+            echo "$t.pdf OK ($(stat -c%s "$t.pdf") bytes)"
+          done
+
+      - name: Show container logs if something failed
+        if: failure()
+        run: docker compose logs
+
+      - name: Stop containers
+        if: always()
+        run: docker compose down -v
+
+      - name: Log in to Docker Hub
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.USE_DOCKERHUB == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Push image to Docker Hub
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.USE_DOCKERHUB == 'true'
+        run: |
+          IMAGE=${{ secrets.DOCKERHUB_USERNAME }}/$IMAGE_NAME
+          docker tag $IMAGE_NAME:ci $IMAGE:$SHORT_SHA
+          docker tag $IMAGE_NAME:ci $IMAGE:latest
+          docker push $IMAGE:$SHORT_SHA
+          docker push $IMAGE:latest
+
+  deploy:
+    name: 3. Deploy to Render
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.USE_DOCKERHUB == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.RENDER_APP_URL }}
+    steps:
+      - name: Short commit id
+        run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - name: Tell Render to deploy this exact image
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          IMAGE: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/resume-builder:${{ env.SHORT_SHA }}
+        run: |
+          IMG=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$IMAGE")
+          curl -fsS -X POST "$HOOK&imgURL=$IMG"
+          echo "Deploy requested for $IMAGE"
+
+      - name: Wait until the live site runs this commit
+        if: vars.RENDER_APP_URL != ''
+        env:
+          URL: ${{ vars.RENDER_APP_URL }}
+        run: |
+          for i in $(seq 1 40); do
+            if curl -fsS "$URL/healthz" | grep -q "\"version\":\"$SHORT_SHA\""; then
+              echo "Live on $URL with version $SHORT_SHA"; exit 0
+            fi
+            echo "Waiting for Render... ($i/40)"; sleep 15
+          done
+          echo "Render did not switch to $SHORT_SHA in 10 minutes"; exit 1

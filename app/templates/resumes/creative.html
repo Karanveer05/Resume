@@ -1,0 +1,89 @@
+{% extends "resumes/_base.html" %}
+{% from "resumes/_parts.html" import dates, bullets %}
+{% block style %}
+body { font-family: "Trebuchet MS", "Helvetica Neue", Arial, "Liberation Sans", "DejaVu Sans", sans-serif; color: #2b2540; }
+header { background: #2d1b69; background: linear-gradient(120deg, #2d1b69 0%, #5b2a86 55%, #e0457b 100%); color: #fff; padding: 13mm 16mm 11mm; display: flex; align-items: center; gap: 7mm; }
+.photo { width: 30mm; height: 30mm; border-radius: 50%; object-fit: cover; border: 1.2mm solid rgba(255,255,255,.85); flex: none; }
+h1 { font-size: 26pt; line-height: 1.05; letter-spacing: -.2pt; }
+.title { font-size: 11.5pt; margin-top: 2mm; color: #ffd3e2; letter-spacing: .4pt; }
+.contact { margin-top: 3.5mm; font-size: 8.5pt; color: #f1e9ff; }
+.contact span { display: inline-block; margin-right: 4.5mm; }
+.contact span::before { content: "\25CF"; font-size: 5pt; vertical-align: 1.2pt; margin-right: 1.5mm; color: #ff9ab9; }
+/* table layout (not flex) so both columns paginate cleanly */
+.body { padding: 4mm 16mm 8mm; }
+.cols { display: table; table-layout: fixed; width: 100%; }
+.main, .side { display: table-cell; vertical-align: top; }
+.main { padding-right: 9mm; }
+.side { width: 36%; }
+h2 { font-size: 11pt; color: #5b2a86; margin: 6mm 0 3mm; letter-spacing: .3pt; }
+h2::before { content: ""; display: inline-block; width: 5mm; height: 2.2mm; background: #e0457b; margin-right: 2mm; border-radius: 1mm; vertical-align: .3mm; }
+.timeline { border-left: .9pt solid #e5d9f6; padding-left: 4.5mm; margin-left: 1mm; }
+.timeline .entry { position: relative; margin-bottom: 4mm; }
+.timeline .entry::before { content: ""; position: absolute; left: -6.2mm; top: 1.2mm; width: 2.4mm; height: 2.4mm; border-radius: 50%; background: #e0457b; border: .7mm solid #fff; }
+.row { display: flex; justify-content: space-between; gap: 3mm; align-items: baseline; }
+.row strong { font-size: 10.3pt; color: #1d1530; }
+.when { font-size: 8.3pt; color: #e0457b; font-weight: bold; white-space: nowrap; }
+.sub { font-size: 9pt; color: #7a6f92; }
+.desc, .bullets, .summary { font-size: 9.3pt; color: #3b3450; }
+.chips span { display: inline-block; background: #f3edfc; color: #4a2380; font-size: 8.4pt; padding: .8mm 2.4mm; margin: 0 1.3mm 1.7mm 0; border-radius: 3mm; }
+.side .entry { margin-bottom: 2.6mm; }
+.side strong { font-size: 9.4pt; display: block; }
+.small { font-size: 8.6pt; color: #6b6380; }
+{% endblock %}
+
+{% block body %}
+<header>
+  {% if p.photo %}<img class="photo" src="{{ p.photo }}" alt="">{% endif %}
+  <div>
+    <h1>{{ p.full_name or "Your Name" }}</h1>
+    {% if p.job_title %}<div class="title">{{ p.job_title }}</div>{% endif %}
+    <div class="contact">{% for v in [p.email, p.phone, p.location, p.linkedin, p.website] if v %}<span>{{ v }}</span>{% endfor %}</div>
+  </div>
+</header>
+
+<div class="body"><div class="cols">
+  <div class="main">
+    {% if r.summary %}<h2>About me</h2><p class="summary">{{ r.summary }}</p>{% endif %}
+
+    {% if r.experience %}<h2>Experience</h2><div class="timeline">
+      {% for e in r.experience %}
+      <div class="entry">
+        <div class="row"><strong>{{ e.role }}</strong><span class="when">{{ dates(e) }}</span></div>
+        <div class="sub">{{ e.company }}{% if e.company and e.location %} &middot; {% endif %}{{ e.location }}</div>
+        {{ bullets(e.details) }}
+      </div>
+      {% endfor %}
+    </div>{% endif %}
+
+    {% if r.projects %}<h2>Projects</h2><div class="timeline">
+      {% for e in r.projects %}
+      <div class="entry">
+        <div class="row"><strong>{{ e.name }}</strong><span class="when">{{ e.link }}</span></div>
+        {% if e.tech %}<div class="sub">{{ e.tech }}</div>{% endif %}
+        {{ bullets(e.details) }}
+      </div>
+      {% endfor %}
+    </div>{% endif %}
+
+    {% if r.achievements %}<h2>Achievements</h2>{{ bullets(r.achievements) }}{% endif %}
+  </div>
+
+  <div class="side">
+    {% if r.education %}<h2>Education</h2>
+      {% for e in r.education %}
+      <div class="entry"><strong>{{ e.degree }}</strong><div class="small">{{ e.school }}</div>
+        <div class="small">{{ dates(e) }}{% if e.details %} &middot; {{ e.details }}{% endif %}</div></div>
+      {% endfor %}
+    {% endif %}
+
+    {% if r.skills %}<h2>Skills</h2><div class="chips">{% for s in r.skills %}<span>{{ s }}</span>{% endfor %}</div>{% endif %}
+    {% if r.languages %}<h2>Languages</h2><div class="chips">{% for s in r.languages %}<span>{{ s }}</span>{% endfor %}</div>{% endif %}
+
+    {% if r.certificates %}<h2>Certificates</h2>
+      {% for c in r.certificates %}
+      <div class="entry"><strong>{{ c.name }}</strong><div class="small">{{ c.issuer }}{% if c.issuer and c.year %} &middot; {% endif %}{{ c.year }}</div></div>
+      {% endfor %}
+    {% endif %}
+  </div>
+</div></div>
+{% endblock %}

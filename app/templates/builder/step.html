@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% from "_macros.html" import sheet %}
+{% block title %}{{ steps[index][1] }} &middot; Resume Builder{% endblock %}
+{% block body_class %}app-page{% endblock %}
+
+{% macro text(name, label, value, type="text", placeholder="", hint="", required=false) -%}
+<div class="field">
+  <label>{{ label }}{% if required %} *{% endif %}
+  </label>
+  <input type="{{ type }}" name="{{ name }}" value="{{ value or '' }}" placeholder="{{ placeholder }}" {% if required %}required{% endif %} maxlength="200">
+  {% if hint %}<small>{{ hint }}</small>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro area(name, label, value, placeholder="", hint="", rows=4) -%}
+<div class="field">
+  <label>{{ label }}</label>
+  <textarea name="{{ name }}" rows="{{ rows }}" placeholder="{{ placeholder }}">{{ value or '' }}</textarea>
+  {% if hint %}<small>{{ hint }}</small>{% endif %}
+</div>
+{%- endmacro %}
+
+{# One repeating block. e = {} renders an empty one for the <template>. #}
+{% macro entry(section, e) -%}
+<div class="entry">
+  <button type="button" class="link-btn remove" data-remove>Remove</button>
+  {% if section == "education" %}
+    <div class="grid-2">
+      {{ text("degree", "Degree / course", e.degree, placeholder="B.Tech Computer Science") }}
+      {{ text("school", "School / college", e.school, placeholder="Guru Nanak Dev Engineering College") }}
+    </div>
+    <div class="grid-2">
+      {{ text("start", "Start year", e.start, placeholder="2022") }}
+      {{ text("end", "End year", e.end, placeholder="2026 or Present") }}
+    </div>
+    <div class="grid-2">
+      {{ text("location", "City", e.location, placeholder="Ludhiana") }}
+      {{ text("details", "Score / note", e.details, placeholder="CGPA 8.4") }}
+    </div>
+  {% elif section == "experience" %}
+    <div class="grid-2">
+      {{ text("role", "Job title", e.role, placeholder="DevOps Intern") }}
+      {{ text("company", "Company", e.company, placeholder="Company name") }}
+    </div>
+    <div class="grid-2">
+      {{ text("start", "Start", e.start, placeholder="Jun 2025") }}
+      {{ text("end", "End", e.end, placeholder="Present") }}
+    </div>
+    {{ text("location", "City", e.location, placeholder="Remote") }}
+    {{ area("details", "What did you do?", e.details, "Built a CI/CD pipeline with GitHub Actions\nCut deploy time from 30 to 5 minutes", "One achievement per line - each line becomes a bullet point.") }}
+  {% elif section == "projects" %}
+    <div class="grid-2">
+      {{ text("name", "Project name", e.name, placeholder="Resume Builder") }}
+      {{ text("tech", "Tech used", e.tech, placeholder="Flask, Docker, GitHub Actions") }}
+    </div>
+    {{ text("link", "Link", e.link, placeholder="github.com/you/project") }}
+    {{ area("details", "Description", e.details, "Web app that builds resumes; deployed automatically with CI/CD", "One point per line.", 3) }}
+  {% elif section == "certificates" %}
+    {{ text("name", "Certificate", e.name, placeholder="AWS Cloud Practitioner") }}
+    <div class="grid-2">
+      {{ text("issuer", "Issued by", e.issuer, placeholder="Amazon Web Services") }}
+      {{ text("year", "Year", e.year, placeholder="2026") }}
+    </div>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% macro entries(section, items, add_label) -%}
+<div id="list-{{ section }}">
+  {% for e in items %}{{ entry(section, e) }}{% endfor %}
+  {% if not items %}{{ entry(section, {}) }}{% endif %}
+</div>
+<template id="tpl-{{ section }}">{{ entry(section, {}) }}</template>
+<button type="button" class="btn btn-ghost add-entry" data-add="tpl-{{ section }}" data-list="list-{{ section }}">+ {{ add_label }}</button>
+{%- endmacro %}
+
+{% block content %}
+{% set p = data.personal %}
+<form method="post" enctype="multipart/form-data" class="wrap builder {% if step == 'finish' %}finish{% endif %}" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {# Pressing Enter uses the first submit button - make that "next", not step 1 #}
+  <button type="submit" name="nav" value="next" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px">Next</button>
+
+  <ol class="stepper" aria-label="Steps">
+    {% for sid, label in steps %}
+      <li class="{% if loop.index0 < index %}done{% elif loop.index0 == index %}current{% endif %}">
+        <button class="link-btn" type="submit" name="nav" value="{{ sid }}" {% if loop.index0 == index %}aria-current="step"{% endif %}>{{ label }}</button>
+      </li>
+    {% endfor %}
+  </ol>
+
+  <section class="builder-main">
+    <p class="muted" style="margin:0 0 4px;font-size:13px">Step {{ index + 1 }} of {{ steps|length }}</p>
+
+    {% if step == "personal" %}
+      <h1>Let's start with your details</h1>
+      <p class="sub">How should employers contact you?</p>
+      <div class="grid-2">
+        {{ text("full_name", "Full name", p.full_name, placeholder="Karan Singh", required=true) }}
+        {{ text("job_title", "Job title you want", p.job_title, placeholder="DevOps Engineer") }}
+      </div>
+      <div class="grid-2">
+        {{ text("email", "Email", p.email, "email", "you@example.com") }}
+        {{ text("phone", "Phone", p.phone, "tel", "+91 98765 43210") }}
+      </div>
+      <div class="grid-2">
+        {{ text("location", "City, country", p.location, placeholder="Ludhiana, India") }}
+        {{ text("linkedin", "LinkedIn", p.linkedin, placeholder="linkedin.com/in/you") }}
+      </div>
+      {{ text("website", "Website / GitHub", p.website, placeholder="github.com/you") }}
+      <div class="field">
+        <label for="photo">Photo (optional - used by Modern and Creative)</label>
+        <div class="photo-row">
+          <img id="photo-preview" src="{{ p.photo }}" alt="Your photo" {% if not p.photo %}hidden{% endif %}>
+          <input type="file" id="photo" name="photo" accept="image/png,image/jpeg,image/webp">
+        </div>
+        {% if p.photo %}<label class="check" style="margin-top:8px"><input type="checkbox" name="remove_photo" value="1"> Remove photo</label>{% endif %}
+        <small>JPG, PNG or WebP under 2 MB.</small>
+      </div>
+
+    {% elif step == "summary" %}
+      <h1>Write a short summary</h1>
+      <p class="sub">2-3 sentences about who you are and what you are good at.</p>
+      {{ area("summary", "Professional summary", data.summary, "Final-year B.Tech student skilled in Linux, Docker and CI/CD. Built and deployed 3 web apps with automated pipelines...", "Tip: mention your strongest skills and one result you are proud of.", 6) }}
+
+    {% elif step == "education" %}
+      <h1>Your education</h1>
+      <p class="sub">Start with the most recent. Add as many as you like.</p>
+      {{ entries("education", data.education, "Add education") }}
+
+    {% elif step == "experience" %}
+      <h1>Work experience</h1>
+      <p class="sub">Jobs, internships or training. Leave empty if you have none yet.</p>
+      {{ entries("experience", data.experience, "Add experience") }}
+
+    {% elif step == "projects" %}
+      <h1>Projects</h1>
+      <p class="sub">Show what you have built - great for students and freshers.</p>
+      {{ entries("projects", data.projects, "Add project") }}
+
+    {% elif step == "skills" %}
+      <h1>Skills &amp; languages</h1>
+      <p class="sub">Separate with commas or new lines.</p>
+      {{ area("skills", "Skills", data.skills|join(", "), "Python, Linux, Docker, Kubernetes, Git, GitHub Actions, AWS", "", 4) }}
+      {{ area("languages", "Languages you speak", data.languages|join(", "), "English, Hindi, Punjabi", "", 2) }}
+
+    {% elif step == "certificates" %}
+      <h1>Certificates &amp; achievements</h1>
+      <p class="sub">Courses, certifications, awards - anything that proves your skills.</p>
+      {{ entries("certificates", data.certificates, "Add certificate") }}
+      {{ area("achievements", "Achievements (one per line)", data.achievements, "Winner, college hackathon 2025\nCompleted 1-month DevOps training", "", 3) }}
+
+    {% elif step == "finish" %}
+      <h1>Choose your template</h1>
+      <p class="sub">Click a design to preview it. You can come back and change anything.</p>
+      <div class="picker">
+        {% for t in templates %}
+          <label>
+            <input type="radio" name="template" value="{{ t.id }}" {% if t.id == resume.template %}checked{% endif %}>
+            {{ sheet(url_for('builder.view', rid=resume.public_id, template=t.id), t.name) }}
+            <span>{{ t.name }}</span>
+          </label>
+        {% endfor %}
+      </div>
+      <div class="big-preview" style="margin-top:28px">
+        <div class="sheet"><iframe id="big-preview" data-base="{{ url_for('builder.view', rid=resume.public_id) }}" src="{{ url_for('builder.view', rid=resume.public_id) }}" title="Resume preview"></iframe></div>
+      </div>
+      {% if not current_user.is_authenticated %}
+        <div class="save-note">Want to edit this later? <a href="{{ url_for('auth.signup') }}">Create a free account</a> or <a href="{{ url_for('auth.login') }}">log in</a> &ndash; this resume will be saved to it automatically.</div>
+      {% endif %}
+    {% endif %}
+
+    <div class="wizard-nav">
+      {% if index > 0 %}
+        <button class="btn btn-ghost" type="submit" name="nav" value="back">&larr; Back</button>
+      {% else %}<span></span>{% endif %}
+      <div class="right">
+        {% if step == "finish" %}
+          {% if current_user.is_authenticated %}
+            <button class="btn btn-ghost" type="submit" name="nav" value="dashboard">Save &amp; go to my resumes</button>
+          {% endif %}
+          <a id="download-link" class="btn btn-primary" data-base="{{ url_for('builder.pdf', rid=resume.public_id) }}" href="{{ url_for('builder.pdf', rid=resume.public_id, template=resume.template) }}">Download PDF</a>
+        {% else %}
+          <button class="btn btn-primary" type="submit" name="nav" value="next">{% if index + 2 == steps|length %}Choose template{% else %}Save &amp; continue{% endif %} &rarr;</button>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  {% if step != "finish" %}
+  <aside class="preview-pane">
+    <div class="label"><span>Live preview</span><a href="{{ url_for('builder.view', rid=resume.public_id) }}" target="_blank" rel="noopener">Open</a></div>
+    {{ sheet(url_for('builder.view', rid=resume.public_id), "Resume preview", lazy=false) }}
+  </aside>
+  {% endif %}
+</form>
+{% endblock %}

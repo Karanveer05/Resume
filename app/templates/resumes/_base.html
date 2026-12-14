@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ p.full_name or "Resume" }}</title>
+<style>
+@page { size: A4; margin: 13mm 0 13mm; }
+@page :first { margin-top: 0; }
+html, body { margin: 0; padding: 0; }
+body { width: 210mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 10pt; line-height: 1.45; color: #222; }
+h1, h2, h3, h4, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+a { color: inherit; text-decoration: none; }
+.bullets { list-style: disc; padding-left: 4.5mm; margin-top: 1mm; }
+.bullets li { margin-bottom: .6mm; }
+.entry { break-inside: avoid; page-break-inside: avoid; }
+h2 { break-after: avoid; page-break-after: avoid; }
+.empty-hint { color: #9a9a9a; font-style: italic; }
+{% block style %}{% endblock %}
+</style>
+</head>
+<body>
+{% block body %}{% endblock %}
+</body>
+</html>

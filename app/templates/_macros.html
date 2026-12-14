@@ -1,0 +1,11 @@
+{% macro sheet(src, title="Resume preview", lazy=true) -%}
+<div class="sheet"><iframe src="{{ src }}" title="{{ title }}" tabindex="-1" {% if lazy %}loading="lazy"{% endif %}></iframe></div>
+{%- endmacro %}
+
+{% macro start_button(label="Build Resume", cls="btn btn-primary", template=None) -%}
+<form method="post" action="{{ url_for('builder.start') }}" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if template %}<input type="hidden" name="template" value="{{ template }}">{% endif %}
+  <button class="{{ cls }}" type="submit">{{ label }}</button>
+</form>
+{%- endmacro %}

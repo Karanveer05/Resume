@@ -1,0 +1,93 @@
+{% extends "resumes/_base.html" %}
+{% from "resumes/_parts.html" import dates, bullets %}
+{% block style %}
+body { font-family: "Segoe UI", "Helvetica Neue", Arial, "Liberation Sans", "DejaVu Sans", sans-serif; color: #24292f; }
+.page { padding: 15mm 15mm 8mm; }
+header { display: flex; align-items: center; gap: 6mm; padding-bottom: 5mm; border-bottom: 2.4pt solid #0f6b62; }
+.photo { width: 24mm; height: 24mm; object-fit: cover; border-radius: 2mm; flex: none; }
+.who { flex: 1; }
+h1 { font-size: 22pt; color: #10201e; line-height: 1.15; }
+.title { color: #0f6b62; font-size: 11pt; font-weight: 600; margin-top: 1mm; }
+.contact { font-size: 8.5pt; color: #4b5563; text-align: right; line-height: 1.7; }
+/* table layout (not flex) so both columns paginate cleanly */
+.cols { display: table; table-layout: fixed; width: 100%; margin-top: 2mm; }
+.left, .right { display: table-cell; vertical-align: top; }
+.left { padding-right: 9mm; }
+.right { width: 38%; }
+h2 { font-size: 10pt; text-transform: uppercase; letter-spacing: 1.2pt; color: #0f6b62; margin: 6mm 0 2.6mm; }
+.entry { margin-bottom: 3.6mm; }
+.row { display: flex; justify-content: space-between; gap: 3mm; align-items: baseline; }
+.row strong { font-size: 10.2pt; color: #111; }
+.when { font-size: 8.4pt; color: #6b7280; white-space: nowrap; }
+.sub { font-size: 9pt; color: #0f6b62; font-weight: 600; }
+.desc, .bullets, .summary { font-size: 9.3pt; color: #374151; }
+.right .box { background: #f1f6f5; padding: 4mm 4.5mm; margin-top: 6mm; }
+.right .box h2 { margin-top: 0; }
+.right .entry { margin-bottom: 2.6mm; }
+.right .entry strong { font-size: 9.4pt; display: block; }
+.right .small { font-size: 8.6pt; color: #4b5563; }
+.chips span { display: inline-block; border: .6pt solid #9cc9c2; color: #0d4f48; font-size: 8.3pt; padding: .6mm 2mm; margin: 0 1.2mm 1.6mm 0; border-radius: 3mm; background: #fff; }
+{% endblock %}
+
+{% block body %}
+<div class="page">
+  <header>
+    {% if p.photo %}<img class="photo" src="{{ p.photo }}" alt="">{% endif %}
+    <div class="who">
+      <h1>{{ p.full_name or "Your Name" }}</h1>
+      {% if p.job_title %}<div class="title">{{ p.job_title }}</div>{% endif %}
+    </div>
+    <div class="contact">
+      {% for v in [p.email, p.phone, p.location, p.linkedin, p.website] if v %}{{ v }}<br>{% endfor %}
+    </div>
+  </header>
+
+  <div class="cols">
+    <div class="left">
+      {% if r.summary %}<h2>Profile</h2><p class="summary">{{ r.summary }}</p>{% endif %}
+
+      {% if r.experience %}<h2>Employment</h2>
+        {% for e in r.experience %}
+        <div class="entry">
+          <div class="row"><strong>{{ e.role }}</strong><span class="when">{{ dates(e) }}</span></div>
+          <div class="sub">{{ e.company }}{% if e.location %} <span style="color:#6b7280;font-weight:normal">&middot; {{ e.location }}</span>{% endif %}</div>
+          {{ bullets(e.details) }}
+        </div>
+        {% endfor %}
+      {% endif %}
+
+      {% if r.projects %}<h2>Projects</h2>
+        {% for e in r.projects %}
+        <div class="entry">
+          <div class="row"><strong>{{ e.name }}</strong><span class="when">{{ e.link }}</span></div>
+          {% if e.tech %}<div class="sub">{{ e.tech }}</div>{% endif %}
+          {{ bullets(e.details) }}
+        </div>
+        {% endfor %}
+      {% endif %}
+
+      {% if r.achievements %}<h2>Achievements</h2>{{ bullets(r.achievements) }}{% endif %}
+    </div>
+
+    <div class="right">
+      {% if r.education %}<div class="box"><h2>Education</h2>
+        {% for e in r.education %}
+        <div class="entry"><strong>{{ e.degree }}</strong>
+          <div class="small">{{ e.school }}</div>
+          <div class="small">{{ dates(e) }}{% if e.details %} &middot; {{ e.details }}{% endif %}</div></div>
+        {% endfor %}
+      </div>{% endif %}
+
+      {% if r.skills %}<div class="box"><h2>Skills</h2><div class="chips">{% for s in r.skills %}<span>{{ s }}</span>{% endfor %}</div></div>{% endif %}
+
+      {% if r.languages %}<div class="box"><h2>Languages</h2><div class="small">{{ r.languages|join(", ") }}</div></div>{% endif %}
+
+      {% if r.certificates %}<div class="box"><h2>Certificates</h2>
+        {% for c in r.certificates %}
+        <div class="entry"><strong>{{ c.name }}</strong><div class="small">{{ c.issuer }}{% if c.issuer and c.year %} &middot; {% endif %}{{ c.year }}</div></div>
+        {% endfor %}
+      </div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

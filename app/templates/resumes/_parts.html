@@ -1,0 +1,21 @@
+{# Small pieces every resume template shares. #}
+
+{% macro dates(e) -%}
+{%- if e.start and e.end %}{{ e.start }} &ndash; {{ e.end }}{% else %}{{ e.start or e.end }}{% endif -%}
+{%- endmacro %}
+
+{% macro bullets(text) -%}
+{%- set items = text|lines -%}
+{%- if items|length > 1 %}<ul class="bullets">{% for i in items %}<li>{{ i }}</li>{% endfor %}</ul>
+{%- elif items %}<p class="desc">{{ items[0] }}</p>{% endif -%}
+{%- endmacro %}
+
+{% macro contacts(p) -%}
+{%- for value in [p.email, p.phone, p.location, p.linkedin, p.website] if value -%}
+<li>{{ value }}</li>
+{%- endfor -%}
+{%- endmacro %}
+
+{% macro has_any(r) -%}
+{{- 'yes' if (r.summary or r.education or r.experience or r.projects or r.skills or r.certificates) else '' -}}
+{%- endmacro %}

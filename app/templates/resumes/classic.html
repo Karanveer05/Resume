@@ -1,0 +1,87 @@
+{% extends "resumes/_base.html" %}
+{% from "resumes/_parts.html" import dates, bullets, contacts %}
+{% block style %}
+body { font-family: Georgia, "Liberation Serif", "DejaVu Serif", "Times New Roman", serif; color: #1d1d1d; }
+.page { padding: 14mm 18mm 6mm; }
+header { text-align: center; padding-bottom: 4mm; border-bottom: 1.4pt solid #1d1d1d; }
+h1 { font-size: 23pt; letter-spacing: 2.5pt; text-transform: uppercase; font-weight: normal; }
+.title { font-size: 11pt; font-style: italic; color: #444; margin-top: 1mm; }
+.contact { margin-top: 2.5mm; font-size: 8.8pt; color: #333; }
+.contact li { display: inline; }
+.contact li + li::before { content: "  \2022  "; color: #888; }
+section { margin-top: 4.2mm; }
+h2 { font-size: 10.5pt; letter-spacing: 1.8pt; text-transform: uppercase; font-weight: bold; border-bottom: .6pt solid #9b9b9b; padding-bottom: 1mm; margin-bottom: 2.5mm; }
+.entry { margin-bottom: 2.4mm; }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 4mm; }
+.row strong { font-size: 10.5pt; }
+.when { font-size: 9pt; color: #555; white-space: nowrap; }
+.sub { font-style: italic; color: #444; font-size: 9.5pt; }
+.desc, .bullets { font-size: 9.6pt; }
+.summary { font-size: 10pt; text-align: justify; }
+.inline-list { font-size: 9.8pt; }
+.cols { display: flex; gap: 8mm; }
+.cols > section { flex: 1; }
+{% endblock %}
+
+{% block body %}
+<div class="page">
+  <header>
+    <h1>{{ p.full_name or "Your Name" }}</h1>
+    {% if p.job_title %}<div class="title">{{ p.job_title }}</div>{% endif %}
+    <ul class="contact">{{ contacts(p) }}</ul>
+  </header>
+
+  {% if r.summary %}<section><h2>Profile</h2><p class="summary">{{ r.summary }}</p></section>{% endif %}
+
+  {% if r.experience %}
+  <section><h2>Experience</h2>
+    {% for e in r.experience %}
+    <div class="entry">
+      <div class="row"><strong>{{ e.role }}</strong><span class="when">{{ dates(e) }}</span></div>
+      <div class="sub">{{ e.company }}{% if e.company and e.location %}, {% endif %}{{ e.location }}</div>
+      {{ bullets(e.details) }}
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if r.education %}
+  <section><h2>Education</h2>
+    {% for e in r.education %}
+    <div class="entry">
+      <div class="row"><strong>{{ e.degree }}</strong><span class="when">{{ dates(e) }}</span></div>
+      <div class="sub">{{ e.school }}{% if e.school and e.location %}, {% endif %}{{ e.location }}{% if e.details %} &mdash; {{ e.details }}{% endif %}</div>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if r.projects %}
+  <section><h2>Projects</h2>
+    {% for e in r.projects %}
+    <div class="entry">
+      <div class="row"><strong>{{ e.name }}</strong><span class="when">{{ e.link }}</span></div>
+      {% if e.tech %}<div class="sub">{{ e.tech }}</div>{% endif %}
+      {{ bullets(e.details) }}
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if r.skills %}<section><h2>Skills</h2><p class="inline-list">{{ r.skills|join("  •  ") }}</p></section>{% endif %}
+
+  <div class="cols">
+    {% if r.certificates %}
+    <section><h2>Certificates</h2>
+      {% for c in r.certificates %}
+      <div class="entry"><div class="row"><strong style="font-size:9.8pt">{{ c.name }}</strong><span class="when">{{ c.year }}</span></div>
+        {% if c.issuer %}<div class="sub">{{ c.issuer }}</div>{% endif %}</div>
+      {% endfor %}
+    </section>
+    {% endif %}
+    {% if r.languages %}<section><h2>Languages</h2><p class="inline-list">{{ r.languages|join(", ") }}</p></section>{% endif %}
+  </div>
+
+  {% if r.achievements %}<section><h2>Achievements</h2>{{ bullets(r.achievements) }}</section>{% endif %}
+</div>
+{% endblock %}
